@@ -95,7 +95,7 @@ export default function Hero() {
         <motion.div className="layer hanging-layer" style={{ x: hangX, y: hangY }}>
           <motion.img
             className="hanging"
-            src="/images/hanging.png"
+            src="/images/hanging.webp"
             alt="Two hanging glass terrariums with air plants"
             initial={{ y: -260, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -106,7 +106,7 @@ export default function Hero() {
         <motion.div className="layer plants-layer" style={{ x: plantsX, y: plantsY }}>
           <motion.img
             className="plants"
-            src="/images/plants.png"
+            src="/images/plants.webp"
             alt="Potted plants in a black and a ribbed stone planter"
             initial={{ y: 120, opacity: 0, scale: 0.94 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}

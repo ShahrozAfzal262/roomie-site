@@ -1,6 +1,5 @@
 import Section from '../components/Section'
 import { Reveal } from '../components/Motion'
-import { ProductViewer } from '../three/scenes'
 import { products, FINISH_LABEL } from '../data/products'
 import { useStore } from '../store'
 
@@ -17,7 +16,7 @@ export default function Products() {
           {products.map((p, i) => (
             <Reveal key={p.id} delay={i * 0.08} className="product">
               <button className="product-view" onClick={() => setModal(p.id)} aria-label={`View ${p.name} in 3D`}>
-                <ProductViewer id={p.id} finish={p.finishes[0]} bg="#f5f5f3" />
+                <img src={`/images/3d-${p.id}.webp`} alt={p.name} width="600" height="750" decoding="async" />
               </button>
               <div className="product-line">
                 <h3>{p.name}</h3>

@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Section from '../components/Section'
 import { Reveal } from '../components/Motion'
-import { PackagingScene } from '../three/scenes'
+import Scene3D from '../components/Scene3D'
 
 export default function Packaging() {
   const [open, setOpen] = useState(true)
   const [auto, setAuto] = useState(true)
+  const [ready, setReady] = useState(false)
+  const onReady = useCallback(() => setReady(true), [])
 
   useEffect(() => {
-    if (!auto) return
+    if (!auto || !ready) return
     const t = setInterval(() => setOpen((o) => !o), 3600)
     return () => clearInterval(t)
-  }, [auto])
+  }, [auto, ready])
 
   return (
     <Section
@@ -21,7 +23,7 @@ export default function Packaging() {
       className="split"
       below={
         <Reveal className="box-view">
-          <PackagingScene open={open} />
+          <Scene3D scene="packaging" poster="/images/3d-box.webp" open={open} onReady={onReady} />
           <button
             className="link-btn box-toggle"
             onClick={() => {

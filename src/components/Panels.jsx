@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useStore } from '../store'
 import { products, getProduct, FINISH_LABEL } from '../data/products'
-import { ProductViewer } from '../three/scenes'
+import Scene3D from './Scene3D'
 import { ArrowIcon, SearchIcon } from './Icons'
 
 const ease = [0.22, 1, 0.36, 1]
@@ -209,7 +209,7 @@ function ProductModal({ id, onClose }) {
           ×
         </button>
         <div className="modal-view">
-          <ProductViewer id={p.id} finish={finish} interactive bg="#f5f5f3" />
+          <Scene3D scene="product" instant poster={`/images/3d-${p.id}.webp`} id={p.id} finish={finish} bg="#f5f5f3" />
           <span className="drag-hint">drag to rotate</span>
         </div>
         <div className="modal-info">

@@ -1,19 +1,21 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Section from '../components/Section'
 import { Reveal } from '../components/Motion'
-import { ManufacturingScene } from '../three/scenes'
+import Scene3D from '../components/Scene3D'
 
 const steps = ['raw clay', 'throwing', 'glazing', 'planting']
 
 export default function Manufacturing() {
   const [step, setStep] = useState(0)
   const [auto, setAuto] = useState(true)
+  const [ready, setReady] = useState(false)
+  const onReady = useCallback(() => setReady(true), [])
 
   useEffect(() => {
-    if (!auto) return
+    if (!auto || !ready) return
     const t = setInterval(() => setStep((s) => (s + 1) % steps.length), 3500)
     return () => clearInterval(t)
-  }, [auto])
+  }, [auto, ready])
 
   return (
     <Section
@@ -23,7 +25,7 @@ export default function Manufacturing() {
       className="split"
       below={
         <Reveal className="wheel">
-          <ManufacturingScene step={step} />
+          <Scene3D scene="manufacturing" poster="/images/3d-wheel.webp" step={step} onReady={onReady} />
           <div className="wheel-steps">
             {steps.map((s, i) => (
               <button

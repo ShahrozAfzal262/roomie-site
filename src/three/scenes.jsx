@@ -2,7 +2,6 @@ import { Suspense, useEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
-import { useInView } from 'motion/react'
 import { IndooSet, StriaSet, Terrarium, TallPot, KraftBox, usePotMaterial } from './models'
 
 /* ------------------------------------------------------------------ */
@@ -30,24 +29,26 @@ export function Lights() {
   )
 }
 
-/** Only mounts the WebGL canvas while it is near the viewport (saves GPU on the long page). */
-function SceneCanvas(props) {
-  const ref = useRef()
-  const near = useInView(ref, { margin: '400px 0px' })
-  return (
-    <div ref={ref} className="canvas-box" style={{ background: props.bg ?? '#ffffff' }}>
-      {near && <LiveCanvas {...props} />}
-    </div>
-  )
+/** Tells the page the scene is drawn, `after` seconds in, so the still picture can fade out. */
+function Ready({ after, onReady }) {
+  const start = useRef(null)
+  const done = useRef(false)
+  useFrame((state) => {
+    if (done.current) return
+    start.current ??= state.clock.elapsedTime
+    if (state.clock.elapsedTime - start.current < after) return
+    done.current = true
+    onReady?.()
+  })
+  return null
 }
 
-function LiveCanvas({ children, camera, bg = '#ffffff', className, style, dpr = [1, 2] }) {
+function SceneCanvas({ children, camera, bg = '#ffffff', active = true, onReady, readyAfter = 0.2 }) {
   return (
     <Canvas
-      className={className}
-      style={style}
-      dpr={dpr}
+      dpr={[1, 1.5]}
       camera={camera}
+      frameloop={active ? 'always' : 'never'}
       resize={{ offsetSize: true, scroll: false }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
@@ -59,6 +60,7 @@ function LiveCanvas({ children, camera, bg = '#ffffff', className, style, dpr = 
       <Suspense fallback={null}>
         <Lights />
         {children}
+        <Ready after={readyAfter} onReady={onReady} />
       </Suspense>
     </Canvas>
   )
@@ -137,39 +139,22 @@ export function ProductModel({ id, finish }) {
   }
 }
 
-function Spin({ children, speed = 0.35 }) {
-  const ref = useRef()
-  useFrame((_, dt) => (ref.current.rotation.y += dt * speed))
-  return <group ref={ref}>{children}</group>
-}
-
-export function ProductViewer({ id, finish, bg = '#ffffff', interactive = false, className }) {
+export function ProductViewer({ id, finish, bg = '#ffffff', active, onReady }) {
   const f = FRAMES[id] ?? FRAMES.indoo
   return (
-    <SceneCanvas camera={{ position: f.cam, fov: 30 }} bg={bg} className={className}>
-      {interactive ? (
-        <>
-          <OrbitControls
-            target={f.target}
-            enablePan={false}
-            enableZoom={false}
-            autoRotate
-            autoRotateSpeed={1.2}
-            minPolarAngle={Math.PI * 0.3}
-            maxPolarAngle={Math.PI * 0.55}
-            enableDamping
-          />
-          <ProductModel id={id} finish={finish} />
-        </>
-      ) : (
-        <>
-          <ParallaxRig base={f.cam} target={f.target} amount={[0.15, 0.1]} />
-          <Spin>
-            <ProductModel id={id} finish={finish} />
-          </Spin>
-        </>
-      )}
-      <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2.4} far={1.6} resolution={512} />
+    <SceneCanvas camera={{ position: f.cam, fov: 30 }} bg={bg} active={active} onReady={onReady} readyAfter={1.2}>
+      <OrbitControls
+        target={f.target}
+        enablePan={false}
+        enableZoom={false}
+        autoRotate
+        autoRotateSpeed={1.2}
+        minPolarAngle={Math.PI * 0.3}
+        maxPolarAngle={Math.PI * 0.55}
+        enableDamping
+      />
+      <ProductModel id={id} finish={finish} />
+      <ContactShadows position={[0, 0.002, 0]} opacity={0.45} scale={4} blur={2.4} far={1.6} resolution={256} />
     </SceneCanvas>
   )
 }
@@ -219,11 +204,11 @@ function Turntable({ children }) {
   )
 }
 
-export function ManufacturingScene({ step }) {
+export function ManufacturingScene({ step, active, onReady }) {
   // step back for the last stage so the whole plant fits
   const planted = step === 3
   return (
-    <SceneCanvas camera={{ position: [0, 1.35, 3.9], fov: 30 }} bg="#f5f5f3">
+    <SceneCanvas camera={{ position: [0, 1.35, 3.9], fov: 30 }} bg="#f5f5f3" active={active} onReady={onReady} readyAfter={0.8}>
       <ParallaxRig base={planted ? [0, 1.9, 6.6] : [0, 1.35, 3.9]} target={planted ? [0, 1.2, 0] : [0, 0.62, 0]} amount={[0.5, 0.25]} />
       <group position={[0, 0.08, 0]}>
         <Turntable>
@@ -239,7 +224,7 @@ export function ManufacturingScene({ step }) {
         <cylinderGeometry args={[0.72, 0.78, 0.08, 96]} />
         <meshStandardMaterial color="#3b3b3b" roughness={0.6} />
       </mesh>
-      <ContactShadows position={[0, -0.06, 0]} opacity={0.4} scale={5} blur={2.5} far={1.5} />
+      <ContactShadows position={[0, -0.06, 0]} opacity={0.4} scale={5} blur={2.5} far={1.5} resolution={256} />
     </SceneCanvas>
   )
 }
@@ -248,18 +233,18 @@ export function ManufacturingScene({ step }) {
 /* packaging                                                           */
 /* ------------------------------------------------------------------ */
 
-export function PackagingScene({ open }) {
+export function PackagingScene({ open, active, onReady }) {
   const openRef = useRef(open ? 1 : 0)
   useEffect(() => {
     openRef.current = open ? 1 : 0
   }, [open])
   return (
-    <SceneCanvas camera={{ position: [2.0, 1.75, 2.75], fov: 30 }} bg="#f5f5f3">
+    <SceneCanvas camera={{ position: [2.0, 1.75, 2.75], fov: 30 }} bg="#f5f5f3" active={active} onReady={onReady} readyAfter={2.4}>
       <ParallaxRig base={[2.0, 1.75, 2.75]} target={[0, 0.55, 0]} amount={[0.5, 0.3]} />
       <Intro from={-0.3}>
         <KraftBox openRef={openRef} />
       </Intro>
-      <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={5} blur={2.4} far={1.5} />
+      <ContactShadows position={[0, 0.001, 0]} opacity={0.45} scale={5} blur={2.4} far={1.5} resolution={256} />
     </SceneCanvas>
   )
 }
